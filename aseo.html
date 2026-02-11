@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Turno de Aseo - SENA</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<style>
+*{box-sizing:border-box;font-family:'Poppins',sans-serif;}
+
+body{
+    margin:0;
+    min-height:100vh;
+    background: linear-gradient(135deg,#39A900,#007A33);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.card{
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(12px);
+    border-radius:25px;
+    padding:30px;
+    width:95%;
+    max-width:750px;
+    color:white;
+    box-shadow:0 15px 40px rgba(0,0,0,.4);
+}
+
+header{text-align:center;}
+header img{width:90px;}
+
+.curso{font-size:16px;font-weight:600;opacity:.9;}
+.fecha{opacity:.9;}
+
+.grupo{
+    font-size:38px;
+    font-weight:700;
+    margin:10px 0;
+    animation:pulso 2s infinite;
+}
+@keyframes pulso{
+    0%,100%{transform:scale(1);}
+    50%{transform:scale(1.05);}
+}
+
+ul{list-style:none;padding:0;}
+li{
+    background: rgba(255,255,255,0.18);
+    padding:10px;
+    border-radius:10px;
+    margin:6px 0;
+}
+
+.botones{
+    text-align:center;
+    margin-top:15px;
+}
+
+button{
+    border:none;
+    padding:12px 25px;
+    border-radius:12px;
+    background:white;
+    color:#007A33;
+    font-weight:700;
+    cursor:pointer;
+    font-size:16px;
+    transition:.3s;
+}
+
+button:disabled{
+    opacity:.5;
+    cursor:not-allowed;
+}
+
+button:hover:enabled{
+    transform:scale(1.08);
+}
+
+.contador{
+    margin-top:8px;
+    font-size:14px;
+    opacity:.9;
+}
+
+footer{
+    text-align:center;
+    font-size:12px;
+    opacity:.8;
+    margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+<header>
+    <img src="https://cdn.discordapp.com/attachments/833017211815198760/1469753171973771476/Logo-de-SENA-png-verde-300x300-1.png">
+    <h1>🧹 Turno de Aseo</h1>
+    <div class="curso">Gestión de Redes - Ficha 3290002</div>
+    <div class="fecha" id="fechaHoy"></div>
+</header>
+
+<div class="grupo" id="grupoAseo"></div>
+<ul id="listaIntegrantes"></ul>
+
+<div class="botones">
+    <button id="btnReto">🕹️ Retar</button>
+    <div class="contador">
+        Clics comunitarios: <strong><span id="contadorClicks">0</span> / 10000</strong>
+    </div>
+</div>
+
+<footer>Servicio Nacional de Aprendizaje - SENA</footer>
+</div>
+
+<script>
+// 🔥 FIREBASE CONFIG (YA LISTO)
+const firebaseConfig = {
+    apiKey: "DzhROIZ8e61iQooFWWjS69Hol4zEIDPK7ClrbY9H",
+    authDomain: "prueba-85ca6.firebaseapp.com",
+    databaseURL: "https://prueba-85ca6-default-rtdb.firebaseio.com",
+    projectId: "prueba-85ca6"
+};
+
+firebase.initializeApp(firebaseConfig);
+const database = firebase.database();
+const contadorRef = database.ref("clicks");
+
+// 📅 FECHA
+const hoy = new Date();
+document.getElementById("fechaHoy").textContent =
+"Hoy es " + hoy.toLocaleDateString("es-ES",{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+// ⛔ FIN DE SEMANA
+if(hoy.getDay() === 0 || hoy.getDay() === 6){
+    document.getElementById("grupoAseo").textContent = "HOY NO HAY CLASE";
+    document.getElementById("listaIntegrantes").innerHTML = "<li>😴 Es fin de semana</li>";
+    throw new Error("Fin de semana");
+}
+
+// 👥 GRUPOS
+const grupos = {
+1:["BILMAIRYS NAILEC HERNANDEZ HURTADO","ZOREYMA RAMIREZ","MARIA ALEJANDRA CABARCAS","LUISA FERNANDA MORALES"],
+2:["MILTON CESAR OBRIAN SUAREZ","JUAN CARLOS CANTILLO MENDEZ","EDDY ANDRES MANTINEZ","REYNALDO IBARRA SEVERICHE"],
+3:["YAIRA VANESSA PADILLA","ALEXANDER JIMENEZ GARCIA","FERNANDA GULFO VALDEZ","ANGEL HERNANDEZ"],
+4:["ANTHONY LOSADA LOAIZA","LILIAN SOFIA PERNET","ROGER SAN MARTIN","ELIAS JOSE ARRIETA"],
+5:["DAMASO GOMEZ JIMENEZ","JUAN DIEGO RAMOS","ELIAN SALEM NASSIF VALETA","WILDER MARRUGO VILLEGAS"],
+6:["FRAY DAVID GOMEZ","JUAN DIEGO MUÑOZ","ANDRES FELIPE TORRES LARIOS","SAMUEL MUÑOZ ARRIETA"],
+7:["JHOSTIN TABATA","LEANDRO JOSE LARREA OCHOA","EMMANUEL SALAS TOMBE","JESHUA DE JESUS DIAZ","IVAN ANDRES ARRIETA"]
+};
+
+// 📆 GRUPO DEL DÍA
+const fechaInicio = new Date("2026-02-02");
+let diasClase = 0;
+
+for(let i=0;i<=Math.floor((hoy-fechaInicio)/(1000*60*60*24));i++){
+    let f=new Date(fechaInicio);
+    f.setDate(fechaInicio.getDate()+i);
+    if(f.getDay()!=0 && f.getDay()!=6) diasClase++;
+}
+
+let grupoNumero = ((diasClase-1)%7)+1;
+document.getElementById("grupoAseo").textContent = "GRUPO " + grupoNumero;
+
+const lista = document.getElementById("listaIntegrantes");
+grupos[grupoNumero].forEach(n=>{
+    let li=document.createElement("li");
+    li.textContent=n;
+    lista.appendChild(li);
+});
+
+// ⏰ HORARIO 1 PM - 5 PM
+function verificarHorario(){
+    const hora = new Date().getHours();
+    const btn = document.getElementById("btnReto");
+
+    if(hora >= 13 && hora < 17){
+        btn.disabled = false;
+        btn.textContent = "🕹️ Retar";
+    }else{
+        btn.disabled = true;
+        btn.textContent = "⏰ Disponible 1:00 pm - 5:00 pm";
+    }
+}
+verificarHorario();
+setInterval(verificarHorario,60000);
+
+// 🔢 CONTADOR COMUNITARIO
+contadorRef.on("value",(snap)=>{
+    document.getElementById("contadorClicks").textContent = snap.val() || 0;
+});
+
+document.getElementById("btnReto").addEventListener("click",()=>{
+    contadorRef.transaction(actual => (actual || 0) + 1);
+});
+</script>
+
+</body>
+</html>
